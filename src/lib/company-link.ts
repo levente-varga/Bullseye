@@ -1,4 +1,5 @@
-import { USER_AGENT, decodeEntities } from "./ats";
+import { USER_AGENT } from "./sources/http";
+import { decodeEntities } from "./sources/text";
 import { robotsAllows } from "./robots";
 import type { Ats } from "./types";
 

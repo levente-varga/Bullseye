@@ -1,4 +1,4 @@
-import { USER_AGENT } from "./ats";
+import { USER_AGENT } from "./sources/http";
 
 /**
  * robots.txt checks for pages we haven't reviewed by hand (companies' own job pages that
