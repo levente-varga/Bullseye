@@ -368,13 +368,14 @@ input[type="radio"]:checked:hover {
     width: 10px;
     height: 10px;
     flex-shrink: 0;
-    /* Four separate bars, not a border: border edges meet at a slant, which shows while
-       one edge is faded. Top and bottom span the width, the sides the height. */
-    background:
-      linear-gradient(var(--spin-t), var(--spin-t)) top / 100% 1.5px no-repeat,
-      linear-gradient(var(--spin-r), var(--spin-r)) right / 1.5px 100% no-repeat,
-      linear-gradient(var(--spin-b), var(--spin-b)) bottom / 100% 1.5px no-repeat,
-      linear-gradient(var(--spin-l), var(--spin-l)) left / 1.5px 100% no-repeat;
+    /* Four inset shadows, one per edge, each the full side: square ends (a border's
+       edges meet at a slant, which shows while one is faded), and all four the same
+       thickness at any screen density (background bars of 1.5px weren't). */
+    box-shadow:
+      inset 0 1.5px 0 var(--spin-t),
+      inset -1.5px 0 0 var(--spin-r),
+      inset 0 -1.5px 0 var(--spin-b),
+      inset 1.5px 0 0 var(--spin-l);
     animation: spinner-edges 1.6s ease-in-out infinite;
   }
 }
