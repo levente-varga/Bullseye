@@ -1,21 +1,14 @@
-import {
-  USER_AGENT,
-  appleTotal,
-  comeetConfig,
-  eightfoldTotal,
-  fetchBoard,
-  isEightfoldSite,
-  isSuccessFactorsFeed,
-  isSuccessFactorsPage,
-  oracleTotal,
-  phenomBase,
-  phenomTotal,
-  probeHost,
-  radancyBase,
-  successFactorsTotal,
-  taleoTotal,
-  workdayTotal,
-} from "./ats";
+import { fetchBoard, probeHost } from "./sources";
+import { appleTotal } from "./sources/apple";
+import { comeetConfig } from "./sources/comeet";
+import { eightfoldTotal, isEightfoldSite } from "./sources/eightfold";
+import { USER_AGENT } from "./sources/http";
+import { oracleTotal } from "./sources/oracle";
+import { phenomBase, phenomTotal } from "./sources/phenom";
+import { radancyBase } from "./sources/radancy";
+import { isSuccessFactorsFeed, isSuccessFactorsPage, successFactorsTotal } from "./sources/successfactors";
+import { taleoTotal } from "./sources/taleo";
+import { workdayTotal } from "./sources/workday";
 import { detectAts } from "./dedupe";
 import { ATS_INFO, type Ats } from "./types";
 

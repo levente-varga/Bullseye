@@ -8,7 +8,7 @@ import { AddBoardForm } from "@/components/AddBoardForm";
 import { Notice } from "@/components/Notice";
 import { SourceName } from "@/components/SourceName";
 import { SubmitButton } from "@/components/SubmitButton";
-import { ATS_BOARD_URL } from "@/lib/ats";
+import { boardUrl } from "@/lib/sources";
 import { SourceSearch } from "@/components/SourceSearch";
 import { Dot, Empty, PageHeader, Panel, Pill, SectionHeader } from "@/components/ui";
 import { agoText, pad2 } from "@/lib/time";
@@ -116,7 +116,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/sources"
                   {missingAggregators.map((a) => (
                     <li key={a} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 text-[13px]">
                       <div className="min-w-0 flex-1">
-                        <a href={ATS_BOARD_URL[a]("")} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+                        <a href={boardUrl(a, "")} target="_blank" rel="noreferrer" className="font-medium hover:underline">
                           {ATS_INFO[a].defaultName}
                         </a>
                         <span className="muted"> · {ATS_INFO[a].blurb}</span>
@@ -266,7 +266,7 @@ function SourceTable(props: { rows: Source[]; open: Record<string, number>; sort
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:break-word]">
-                      <SourceName id={s.id} name={s.company_name} href={ATS_BOARD_URL[s.ats](s.slug)} />
+                      <SourceName id={s.id} name={s.company_name} href={boardUrl(s.ats, s.slug)} />
                       {s.enabled && s.last_error && <FailingBadge error={s.last_error} />}
                     </div>
                     {/* One line, cut with "…" (full text on hover). A fixed slug (aggregators, Apple)
