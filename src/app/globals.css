@@ -360,16 +360,22 @@ input[type="radio"]:checked:hover {
     animation: pending-slide 1.1s ease-in-out infinite;
   }
   a:has(> .pending-bar) { animation: pending-pulse 1.1s ease-in-out infinite; }
-  /* A working button's spinner, before its text: a small square outline with one open
-     side, turning (square like everything else). Takes the text's color. */
+  /* A working button's indicator, before its text: a small square whose edges fade out
+     one by one, clockwise from the top, then back in the same order. Square like
+     everything else; takes the text's color. */
   .spinner {
     display: inline-block;
     width: 10px;
     height: 10px;
     flex-shrink: 0;
-    border: 1.5px solid currentColor;
-    border-top-color: transparent;
-    animation: spinner-turn 0.8s linear infinite;
+    /* Four separate bars, not a border: border edges meet at a slant, which shows while
+       one edge is faded. Top and bottom span the width, the sides the height. */
+    background:
+      linear-gradient(var(--spin-t), var(--spin-t)) top / 100% 1.5px no-repeat,
+      linear-gradient(var(--spin-r), var(--spin-r)) right / 1.5px 100% no-repeat,
+      linear-gradient(var(--spin-b), var(--spin-b)) bottom / 100% 1.5px no-repeat,
+      linear-gradient(var(--spin-l), var(--spin-l)) left / 1.5px 100% no-repeat;
+    animation: spinner-edges 1.6s ease-in-out infinite;
   }
 }
 
@@ -380,13 +386,27 @@ input[type="radio"]:checked:hover {
 @keyframes pending-pulse {
   50% { opacity: 0.55; }
 }
-@keyframes spinner-turn {
-  to { transform: rotate(360deg); }
+/* The spinner's edge colors (top, right, bottom, left), registered so they can be
+   animated one by one. */
+@property --spin-t { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --spin-r { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --spin-b { syntax: "<color>"; inherits: false; initial-value: transparent; }
+@property --spin-l { syntax: "<color>"; inherits: false; initial-value: transparent; }
+/* Every step names all four, so only one edge changes at a time. */
+@keyframes spinner-edges {
+  0%, 100% { --spin-t: currentColor; --spin-r: currentColor; --spin-b: currentColor; --spin-l: currentColor; }
+  12.5% { --spin-t: transparent; --spin-r: currentColor; --spin-b: currentColor; --spin-l: currentColor; }
+  25% { --spin-t: transparent; --spin-r: transparent; --spin-b: currentColor; --spin-l: currentColor; }
+  37.5% { --spin-t: transparent; --spin-r: transparent; --spin-b: transparent; --spin-l: currentColor; }
+  50% { --spin-t: transparent; --spin-r: transparent; --spin-b: transparent; --spin-l: transparent; }
+  62.5% { --spin-t: currentColor; --spin-r: transparent; --spin-b: transparent; --spin-l: transparent; }
+  75% { --spin-t: currentColor; --spin-r: currentColor; --spin-b: transparent; --spin-l: transparent; }
+  87.5% { --spin-t: currentColor; --spin-r: currentColor; --spin-b: currentColor; --spin-l: transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .pending-bar { animation: none; width: 100%; opacity: 0.7; }
   a:has(> .pending-bar) { animation: none; opacity: 0.7; }
-  .spinner { animation-duration: 2.4s; }
+  .spinner { animation-duration: 4.8s; }
 }
 
 /* iOS Safari zooms the page in on focusing a field whose text is under 16px (ours are 13px).
