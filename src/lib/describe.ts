@@ -1,4 +1,4 @@
-import { USER_AGENT, fetchOracleDescription, fetchTaleoDescription, isTaleoPosting, fetchAppleDescription, fetchAvatureDescription, fetchBambooDescription, fetchRipplingDescription, fetchEightfoldDescription, ripplingJob, isAvaturePosting, isBambooPosting, isRadancyPosting, isHaileyPosting, fetchHaileyDescription, fetchSmartRecruitersDescription, fetchWorkdayPosting, htmlToText, isAppleUrl, isJobylonPosting, isPersonioPosting, countryName, workdayFromUrl, CITY_ONLY_LISTS, isLandingJobsPosting, fetchLandingJobsPosting } from "./ats";
+import { USER_AGENT, isHitmarkerPosting, fetchOracleDescription, fetchTaleoDescription, isTaleoPosting, fetchAppleDescription, fetchAvatureDescription, fetchBambooDescription, fetchRipplingDescription, fetchEightfoldDescription, ripplingJob, isAvaturePosting, isBambooPosting, isRadancyPosting, isHaileyPosting, fetchHaileyDescription, fetchSmartRecruitersDescription, fetchWorkdayPosting, htmlToText, isAppleUrl, isJobylonPosting, isPersonioPosting, countryName, workdayFromUrl, CITY_ONLY_LISTS, isLandingJobsPosting, fetchLandingJobsPosting } from "./ats";
 import type { Source } from "./types";
 
 /**
@@ -63,6 +63,9 @@ export async function describe(
   }
   // Landing.jobs: the sitemap gives only the link; the page's data has everything else.
   if (isLandingJobsPosting(job.url)) return fetchLandingJobsPosting(job.url);
+  // Hitmarker: the sitemap gives only the link; the posting's structured data has the
+  // title, company, place and text.
+  if (isHitmarkerPosting(job.url)) return describePage(job.url);
   // Avature: description, locations and work model are fields on the posting page.
   if (isAvaturePosting(job.url)) return fetchAvatureDescription(job.url);
   // Apple's posting pages render in the browser; their page data has the text.
