@@ -8,7 +8,7 @@ import { AddBoardForm } from "@/components/AddBoardForm";
 import { Notice } from "@/components/Notice";
 import { SourceName } from "@/components/SourceName";
 import { SubmitButton } from "@/components/SubmitButton";
-import { ATS_BOARD_URL } from "@/lib/ats";
+import { boardUrl } from "@/lib/sources";
 import { SourceSearch } from "@/components/SourceSearch";
 import { Dot, Empty, PageHeader, Panel, Pill, SectionHeader } from "@/components/ui";
 import { agoText, pad2 } from "@/lib/time";
@@ -116,7 +116,7 @@ export default async function SourcesPage({ searchParams }: PageProps<"/sources"
                   {missingAggregators.map((a) => (
                     <li key={a} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5 text-[13px]">
                       <div className="min-w-0 flex-1">
-                        <a href={ATS_BOARD_URL[a]("")} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+                        <a href={boardUrl(a, "")} target="_blank" rel="noreferrer" className="font-medium hover:underline">
                           {ATS_INFO[a].defaultName}
                         </a>
                         <span className="muted"> · {ATS_INFO[a].blurb}</span>
@@ -266,7 +266,7 @@ function SourceTable(props: { rows: Source[]; open: Record<string, number>; sort
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 [overflow-wrap:break-word]">
-                      <SourceName id={s.id} name={s.company_name} href={ATS_BOARD_URL[s.ats](s.slug)} />
+                      <SourceName id={s.id} name={s.company_name} href={boardUrl(s.ats, s.slug)} />
                       {s.enabled && s.last_error && <FailingBadge error={s.last_error} />}
                     </div>
                     {/* One line, cut with "…" (full text on hover). A fixed slug (aggregators, Apple)
@@ -297,7 +297,9 @@ function SourceTable(props: { rows: Source[]; open: Record<string, number>; sort
               <td className="mono text-right" data-label="Open">{props.open[s.id]}</td>
               <td className="mono muted text-[12px] whitespace-nowrap" data-label="Checked">{s.last_checked_at ? agoText(s.last_checked_at) : "never"}</td>
               {/* As narrow as its buttons, on one line: a long error under the name mustn't squeeze them. */}
-              <td className="w-px whitespace-nowrap @max-[30rem]:order-[-1]">
+              {/* As narrow as its buttons in the table (w-px); stacked, its real width, so the
+                  name beside it wraps or cuts before the buttons instead of running under them. */}
+              <td className="w-px whitespace-nowrap @max-[30rem]:order-[-1] @max-[30rem]:w-auto">
                 {/* The star (watch) stays separate; pausing and unfollowing are in the ⋮ menu. */}
                 <div className="flex justify-end gap-1">
                   <WatchToggle source={s} watchEvery={props.watchEvery} />

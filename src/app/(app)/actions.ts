@@ -9,7 +9,7 @@ import type { CvDraft, DraftRow, LetterDraft, LetterQA } from "@/lib/draft-types
 import { generateCv, generateLetter, letterQuestions, type DraftJob } from "@/lib/drafts";
 import { costUsd, type TokenUsage } from "@/lib/pricing";
 import { buildSystemPrompt, resolveModel, scoreJob, type FeedbackExample } from "@/lib/scoring";
-import { fetchBoard, locationNeedsDetail } from "@/lib/ats";
+import { fetchBoard, locationNeedsDetail } from "@/lib/sources";
 import { dedupeKey, detectAts } from "@/lib/dedupe";
 import { detectSource } from "@/lib/detect-source";
 import { hardFilter } from "@/lib/filters";

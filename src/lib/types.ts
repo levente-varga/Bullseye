@@ -48,7 +48,8 @@ export type Ats =
   | "magnetme"
   | "berlinstartupjobs"
   | "landingjobs"
-  | "jobsch";
+  | "jobsch"
+  | "hitmarker";
 
 /**
  * How a source type fetches its listings, which decides what it costs to run: requests,
@@ -101,7 +102,7 @@ const ACCESS_GROUPS: Record<Access, Ats[]> = {
     "rippling", "gem", "manatal", "traffit", "hibob", "eightfold", "oracle", "taleo", "jobtech", "himalayas", "workingnomads",
     "remoteok", "arbeitnow", "magnetme", "jobsch",
   ],
-  feed: ["teamtailor", "personio", "radancy", "trakstar", "homerun", "weworkremotely", "jobindex", "berlinstartupjobs", "landingjobs"],
+  feed: ["teamtailor", "personio", "radancy", "trakstar", "homerun", "weworkremotely", "jobindex", "berlinstartupjobs", "landingjobs", "hitmarker"],
   page: [
     "jobylon", "apple", "avature", "phenom", "inrecruiting", "haileyhr", "successfactors", "join", "jobvite", "softgarden", "jazzhr",
     "swedengamejobs", "workwithindies",
@@ -364,6 +365,16 @@ export const ATS_INFO: Record<
     fixedSlug: "landing.jobs",
     defaultName: "Landing.jobs",
     blurb: "Tech jobs in Portugal and Europe",
+  },
+  hitmarker: {
+    fetch: "feed",
+    label: "Hitmarker (aggregator)",
+    slugLabel: "—",
+    slugExample: "hitmarker.net",
+    aggregator: true,
+    fixedSlug: "hitmarker.net",
+    defaultName: "Hitmarker",
+    blurb: "Games and esports jobs worldwide",
   },
   jobsch: {
     fetch: "search",

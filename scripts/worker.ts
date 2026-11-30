@@ -15,7 +15,7 @@
 import "./env";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { fetchBoardCounted, isLandingJobsPosting, locationNeedsDetail, probeHost } from "../src/lib/ats";
+import { companyFromPosting, fetchBoardCounted, locationNeedsDetail, probeHost } from "../src/lib/sources";
 import { dedupeKey, detectAts } from "../src/lib/dedupe";
 import { describe, PostingClosedError, THIN_THRESHOLD } from "../src/lib/describe";
 import { companyLink } from "../src/lib/company-link";
@@ -373,7 +373,7 @@ async function syncSource(
       if (found.remote) j.remote = true; // Avature: the work model is on the posting page
       if (found.title) j.title = found.title; // Radancy: the link only has a rough title
       // Magnet.me lists have no company; Landing.jobs' is guessed from the link.
-      if (found.company && (!j.company || isLandingJobsPosting(j.url))) j.company = found.company;
+      if (found.company && (!j.company || companyFromPosting(j.url))) j.company = found.company;
       stats.described++;
     } catch (e) {
       if (e instanceof PostingClosedError) {
@@ -644,7 +644,7 @@ async function retryThin(people: Person[], acc: PerPerson): Promise<Record<strin
           thin: false,
           description_source: found.origin,
           ...tried,
-          ...(found.company && (!job.company || isLandingJobsPosting(job.url)) ? { company: found.company } : {}),
+          ...(found.company && (!job.company || companyFromPosting(job.url)) ? { company: found.company } : {}),
         })
         .eq("id", job.id),
     );
