@@ -504,7 +504,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
                       <th className="w-24">When</th>
                       <th>Task</th>
                       <th className="w-28">Model</th>
-                      <th className="w-32 text-right">Tokens</th>
+                      <th className="w-32 text-right">In/out tokens</th>
                       <th className="w-24 text-right">Cost</th>
                     </tr>
                   </thead>
@@ -521,8 +521,8 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
                         <td className="muted text-[12px]" data-label="Model">
                           {(SCORING_MODELS.find((m) => m.id === t.model)?.label ?? t.model).replace("Claude ", "")}
                         </td>
-                        <td className="mono muted text-right text-[12px]" data-label="Tokens">
-                          {n(t.tokens_in)} in · {n(t.tokens_out)} out
+                        <td className="mono muted whitespace-nowrap text-right text-[12px]" data-label="In/out tokens">
+                          {n(t.tokens_in)}/{n(t.tokens_out)}
                         </td>
                         <td className="mono text-right text-[12px]" data-label="Cost">
                           {formatRunCost(Number(t.cost_usd))}
