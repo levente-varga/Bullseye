@@ -297,7 +297,9 @@ function SourceTable(props: { rows: Source[]; open: Record<string, number>; sort
               <td className="mono text-right" data-label="Open">{props.open[s.id]}</td>
               <td className="mono muted text-[12px] whitespace-nowrap" data-label="Checked">{s.last_checked_at ? agoText(s.last_checked_at) : "never"}</td>
               {/* As narrow as its buttons, on one line: a long error under the name mustn't squeeze them. */}
-              <td className="w-px whitespace-nowrap @max-[30rem]:order-[-1]">
+              {/* As narrow as its buttons in the table (w-px); stacked, its real width, so the
+                  name beside it wraps or cuts before the buttons instead of running under them. */}
+              <td className="w-px whitespace-nowrap @max-[30rem]:order-[-1] @max-[30rem]:w-auto">
                 {/* The star (watch) stays separate; pausing and unfollowing are in the ⋮ menu. */}
                 <div className="flex justify-end gap-1">
                   <WatchToggle source={s} watchEvery={props.watchEvery} />
