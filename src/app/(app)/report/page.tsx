@@ -46,11 +46,13 @@ const RUN_FILTERS = {
 } as const;
 type RunFilter = keyof typeof RUN_FILTERS;
 const RUNS_PAGE = 20;
+const TASKS_PAGE = 20;
 
 export default async function ReportPage({ searchParams }: PageProps<"/report">) {
-  const { runs: runsParam, rn, member: memberParam } = await searchParams;
+  const { runs: runsParam, rn, tn, member: memberParam } = await searchParams;
   const runFilter: RunFilter = typeof runsParam === "string" && runsParam in RUN_FILTERS ? (runsParam as RunFilter) : "all";
   const runLimit = Math.min(500, Math.max(RUNS_PAGE, Number(rn) || RUNS_PAGE));
+  const taskLimit = Math.min(500, Math.max(TASKS_PAGE, Number(tn) || TASKS_PAGE));
   const supabase = await createClient();
   const me = await currentUser(supabase);
   // Whose report: your own, or (admin only) a member's, opened from Members or the summary.
@@ -60,13 +62,17 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
   const subjectId = viewing ?? me.id;
   const accountView = me.isAdmin && !viewing;
   const { data: viewedMember } = viewing ? await supabase.from("members").select("email").eq("user_id", viewing).maybeSingle() : { data: null };
-  const runsHref = (q: { runs?: RunFilter; rn?: number }) => {
+  // Each table's page size stays as it is while the other one changes.
+  const reportHref = (q: { runs?: RunFilter; rn?: number; tn?: number }, hash: string) => {
     const p = new URLSearchParams();
     if (viewing) p.set("member", viewing);
     if (q.runs && q.runs !== "all") p.set("runs", q.runs);
-    if (q.rn) p.set("rn", String(q.rn));
-    return `/report${p.size ? `?${p}` : ""}#runs`;
+    if (q.rn && q.rn > RUNS_PAGE) p.set("rn", String(q.rn));
+    if (q.tn && q.tn > TASKS_PAGE) p.set("tn", String(q.tn));
+    return `/report${p.size ? `?${p}` : ""}#${hash}`;
   };
+  const runsHref = (q: { runs?: RunFilter; rn?: number }) => reportHref({ ...q, tn: taskLimit }, "runs");
+  const tasksHref = (tn: number) => reportHref({ runs: runFilter, rn: runLimit, tn }, "ai-tasks");
   // Each run with the signed-in person's share of it (RLS: your own run_users rows); for a
   // member's report, only the runs that did something for them.
   let runsQuery = viewing
@@ -146,9 +152,15 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
           .gt("stats->cost_usd", 0)
           .limit(10000);
   // Other AI tasks (CV imports, drafts): everyone's on the account report, else the person's own.
-  const taskQuery = supabase.from("ai_usage").select("*").order("created_at", { ascending: false }).limit(50);
-  const { data: taskRows } = accountView ? await taskQuery : await taskQuery.eq("user_id", subjectId);
+  // The table pages like the runs; the credit chart takes every task since the first top-up.
+  const taskQuery = supabase.from("ai_usage").select("*", { count: "exact" }).order("created_at", { ascending: false }).limit(taskLimit);
+  const spendQuery = supabase.from("ai_usage").select("created_at, cost_usd").gte("created_at", since ?? "infinity").limit(10000);
+  const [{ data: taskRows, count: taskTotal }, { data: taskSpend }] = await Promise.all([
+    accountView ? taskQuery : taskQuery.eq("user_id", subjectId),
+    !since ? { data: [] } : accountView ? spendQuery : spendQuery.eq("user_id", subjectId),
+  ]);
   const aiTasks = (taskRows ?? []) as AiTask[];
+  const moreTasks = (taskTotal ?? 0) > aiTasks.length;
   // The credit chart subtracts runs and these tasks alike.
   type SpendRow = { finished_at?: string; stats: Record<string, number>; runs?: { finished_at: string } | { finished_at: string }[] };
   const finishedAt = (r: SpendRow) => r.finished_at ?? (Array.isArray(r.runs) ? r.runs[0]?.finished_at : r.runs?.finished_at);
@@ -156,7 +168,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
     ...((spendRows ?? []) as SpendRow[])
       .filter((r) => finishedAt(r) && typeof r.stats?.cost_usd === "number")
       .map((r) => ({ at: finishedAt(r) as string, cost_usd: r.stats.cost_usd })),
-    ...aiTasks.filter((t) => since && t.created_at >= since).map((t) => ({ at: t.created_at, cost_usd: Number(t.cost_usd) })),
+    ...((taskSpend ?? []) as { created_at: string; cost_usd: number | string }[]).map((t) => ({ at: t.created_at, cost_usd: Number(t.cost_usd) })),
   ];
   const now = nowMs();
   const series = buildSeries(topUps, costedRuns, now);
@@ -480,7 +492,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
         </section>
 
         <section id="ai-tasks" className="scroll-mt-6">
-          <SectionHeader title="Other AI tasks" count={aiTasks.length} actions={<span className="faint">AI spend outside runs: CV imports, drafts</span>} />
+          <SectionHeader title="Other AI tasks" count={taskTotal ?? 0} actions={<span className="faint">AI spend outside runs: CV imports, drafts</span>} />
           <Panel>
             {aiTasks.length === 0 ? (
               <Empty>None yet. CV imports and CV or cover letter drafts show up here with their cost.</Empty>
@@ -522,10 +534,17 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
               </div>
             )}
             {aiTasks.length > 0 && (
-              <div className="border-t border-[var(--border)] px-3 py-2.5 text-[12px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2.5 text-[12px]">
                 <span className="faint">
-                  Total <span className="mono text-[var(--fg)]">{formatUsd(aiTasks.reduce((a, t) => a + Number(t.cost_usd), 0))}</span> across these
+                  Showing <span className="mono">{aiTasks.length}</span> of <span className="mono">{taskTotal ?? 0}</span> · AI spend{" "}
+                  <span className="mono text-[var(--fg)]">{formatUsd(aiTasks.reduce((a, t) => a + Number(t.cost_usd), 0))}</span> across these
                 </span>
+                {moreTasks && (
+                  <Link href={tasksHref(taskLimit + TASKS_PAGE)} scroll={false} className="btn">
+                    Show {TASKS_PAGE} more
+                    <PendingBar />
+                  </Link>
+                )}
               </div>
             )}
           </Panel>
