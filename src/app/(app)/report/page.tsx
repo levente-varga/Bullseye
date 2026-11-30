@@ -492,7 +492,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
         </section>
 
         <section id="ai-tasks" className="scroll-mt-6">
-          <SectionHeader title="Other AI tasks" count={taskTotal ?? 0} actions={<span className="faint">AI spend outside runs: CV imports, drafts</span>} />
+          <SectionHeader title="Other AI tasks" count={taskTotal ?? 0} />
           <Panel>
             {aiTasks.length === 0 ? (
               <Empty>None yet. CV imports and CV or cover letter drafts show up here with their cost.</Empty>
