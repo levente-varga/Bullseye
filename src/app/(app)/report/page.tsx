@@ -86,9 +86,15 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
     supabase.from("settings").select("timezone").single(),
   ]);
   const timezone = (tzRow?.timezone as string | undefined) ?? "UTC";
-  const [{ data: runRows, count: runTotal, error }, { data: scores }, { data: perDay }] = await Promise.all([
+  // Counted in the database: a select returns at most 1,000 rows, too few for everyone's scores.
+  const [{ data: runRows, count: runTotal, error }, bucketCounts, { data: perDay }] = await Promise.all([
     runsQuery.order("started_at", { ascending: false }).limit(runLimit),
-    supabase.from("matches").select("score").not("score", "is", null).limit(10000),
+    Promise.all(
+      BUCKETS.map(async (b) => {
+        const { count } = await supabase.from("matches").select("id", { count: "exact", head: true }).gte("score", b.min).lt("score", b.max + 1);
+        return count ?? 0;
+      }),
+    ),
     supabase.rpc("my_new_per_day", { p_days: 30, p_tz: timezone }),
   ]);
   const newPerDay = fillDays((perDay ?? []) as DayCount[], timezone);
@@ -109,8 +115,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
   const costed = runs.filter((r) => r.stats.cost_usd > 0);
   const totalCost = costed.reduce((a, r) => a + r.stats.cost_usd, 0);
   const funnelMax = Math.max(1, ...FUNNEL.map((f) => c[f.status]));
-  const scoreList = (scores ?? []).map((s) => s.score as number);
-  const bucketCounts = BUCKETS.map((b) => scoreList.filter((s) => s >= b.min && s <= b.max).length);
+  const scored = bucketCounts.reduce((a, b) => a + b, 0);
   const bucketMax = Math.max(1, ...bucketCounts);
 
   // Credits. The account (admin's own report): Anthropic top-ups minus everyone's spend.
@@ -177,7 +182,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
           ) : (
             <>
               <span className="mono text-[var(--fg)]">{tracked}</span> listings tracked ·{" "}
-              <span className="mono text-[var(--fg)]">{scoreList.length}</span> scored ·{" "}
+              <span className="mono text-[var(--fg)]">{scored}</span> scored ·{" "}
               <span className="mono text-[var(--fg)]">{runTotal ?? 0}</span> {runFilter === "all" ? "runs" : `${RUN_FILTERS[runFilter].toLowerCase()} runs`}
             </>
           )
@@ -216,7 +221,7 @@ export default async function ReportPage({ searchParams }: PageProps<"/report">)
             </ul>
           </Panel>
 
-          <Panel title="Fit scores" aside={`${scoreList.length} scored`}>
+          <Panel title="Fit scores" aside={`${scored} scored`}>
             <ul className="space-y-3 p-3">
               {BUCKETS.map((b, i) => (
                 <li key={b.label} className="grid grid-cols-[56px_1fr_40px] items-center gap-3 text-[13px]">
