@@ -15,7 +15,7 @@
 import "./env";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { fetchBoardCounted, isLandingJobsPosting, locationNeedsDetail, probeHost } from "../src/lib/ats";
+import { fetchBoardCounted, isHitmarkerPosting, isLandingJobsPosting, locationNeedsDetail, probeHost } from "../src/lib/ats";
 import { dedupeKey, detectAts } from "../src/lib/dedupe";
 import { describe, PostingClosedError, THIN_THRESHOLD } from "../src/lib/describe";
 import { companyLink } from "../src/lib/company-link";
@@ -196,6 +196,9 @@ async function findByKeys(keys: string[]): Promise<Map<string, Existing>> {
   return out;
 }
 
+/** Sources whose listing guesses the company (or leaves it out) from the link: the posting's own wins. */
+const roughFromLink = (url: string) => isLandingJobsPosting(url) || isHitmarkerPosting(url);
+
 /** What a filter needs to know about a stored posting. */
 type JobRow = { id: string; url: string; title: string; location: string; remote: boolean; description: string; thin: boolean; closed_at: string | null };
 
@@ -373,7 +376,7 @@ async function syncSource(
       if (found.remote) j.remote = true; // Avature: the work model is on the posting page
       if (found.title) j.title = found.title; // Radancy: the link only has a rough title
       // Magnet.me lists have no company; Landing.jobs' is guessed from the link.
-      if (found.company && (!j.company || isLandingJobsPosting(j.url))) j.company = found.company;
+      if (found.company && (!j.company || roughFromLink(j.url))) j.company = found.company;
       stats.described++;
     } catch (e) {
       if (e instanceof PostingClosedError) {
@@ -644,7 +647,7 @@ async function retryThin(people: Person[], acc: PerPerson): Promise<Record<strin
           thin: false,
           description_source: found.origin,
           ...tried,
-          ...(found.company && (!job.company || isLandingJobsPosting(job.url)) ? { company: found.company } : {}),
+          ...(found.company && (!job.company || roughFromLink(job.url)) ? { company: found.company } : {}),
         })
         .eq("id", job.id),
     );

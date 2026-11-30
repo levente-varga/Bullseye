@@ -9,7 +9,7 @@ import type { Ats } from "./types";
  * - JobTech, Sweden Game Jobs: the listing's link already is the employer's posting.
  * - Jobindex: the posting page's "View job" button (jobs posted on Jobindex itself have none).
  * - Working Nomads: its /job/go/ link redirects to the posting.
- * Others (Magnet.me, Himalayas, Remote OK, We Work Remotely, Arbeitnow, Landing.jobs, …) have
+ * Others (Magnet.me, Himalayas, Remote OK, We Work Remotely, Arbeitnow, Landing.jobs, Hitmarker, …) have
  * you apply on the aggregator, link only the company's homepage, or forbid it in robots.txt.
  */
 export async function companyLink(ats: Ats, url: string): Promise<string | null> {
