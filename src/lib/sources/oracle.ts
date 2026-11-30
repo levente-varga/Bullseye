@@ -65,6 +65,16 @@ async function fetchOracle(slug: string, company: string, terms?: string[]): Pro
   });
 }
 
+/**
+ * An Oracle site behind a company's own domain (jobs.ef.com): its pages load from the
+ * Oracle host and name the site number. The slug, "<oracle host>/<site>", or null.
+ */
+export function oracleFromPage(html: string): string | null {
+  const host = html.match(/https:\/\/([a-z0-9.-]+\.oraclecloud\.com)(?::443)?\/hcm(?:RestApi|UI)\//i)?.[1];
+  const site = html.match(/siteNumber=["']?(CX_\d+)/i)?.[1];
+  return host && site ? `${host.toLowerCase()}/${site}` : null;
+}
+
 /** Number of jobs on an Oracle careers site (Add board shows it). */
 export async function oracleTotal(slug: string): Promise<number> {
   return (await oraclePage(slug, null, 0)).total;

@@ -3,7 +3,7 @@ import { appleTotal } from "./sources/apple";
 import { comeetConfig } from "./sources/comeet";
 import { eightfoldTotal, isEightfoldSite } from "./sources/eightfold";
 import { USER_AGENT } from "./sources/http";
-import { oracleTotal } from "./sources/oracle";
+import { oracleFromPage, oracleTotal } from "./sources/oracle";
 import { phenomBase, phenomTotal } from "./sources/phenom";
 import { radancyBase } from "./sources/radancy";
 import { isSuccessFactorsFeed, isSuccessFactorsPage, successFactorsTotal } from "./sources/successfactors";
@@ -76,7 +76,8 @@ export async function detectSource(input: string): Promise<Detected | { error: s
     return { error: `"${raw}" doesn't look like a URL.` };
   }
 
-  const candidates: { ats: Ats; slug: string }[] = [];
+  // `nameFrom`: where to guess the company name from, when the slug says nothing (an Oracle pod).
+  const candidates: { ats: Ats; slug: string; nameFrom?: string }[] = [];
 
   // 1. The URL itself.
   const d = detectAts(url.toString());
@@ -124,15 +125,19 @@ export async function detectSource(input: string): Promise<Detected | { error: s
     // A careers page embedding Comeet (COMEET.init with a public token): read through Comeet's API.
     // A job page shows Comeet (its apply form) without the token, which sits on the careers
     // home: then the home page is the source.
-    let comeet = !phenom && !sf && !radancy && html ? comeetConfig(html) : null;
+    // Oracle Recruiting on the company's own domain (jobs.ef.com): read from the Oracle site
+    // its pages load from. Named after the company's domain, not Oracle's.
+    const oracle = !phenom && !sf && !radancy && html ? oracleFromPage(html) : null;
+    if (oracle) candidates.push({ ats: "oracle", slug: oracle, nameFrom: url.hostname.toLowerCase() });
+    let comeet = !phenom && !sf && !radancy && !oracle && html ? comeetConfig(html) : null;
     let comeetSlug = `${url.hostname.toLowerCase()}${url.pathname.replace(/\/+$/, "")}`;
-    if (!comeet && !phenom && !sf && !radancy && html && /\bCOMEET\b|comeet-applyform/.test(html)) {
+    if (!comeet && !phenom && !sf && !radancy && !oracle && html && /\bCOMEET\b|comeet-applyform/.test(html)) {
       const home = await fetchText(`${url.origin}/`);
       comeet = home ? comeetConfig(home) : null;
       comeetSlug = url.hostname.toLowerCase();
     }
     if (comeet) candidates.push({ ats: "comeet", slug: comeetSlug });
-    if (html && !phenom && !sf && !radancy && !comeet) {
+    if (html && !phenom && !sf && !radancy && !oracle && !comeet) {
       for (const { ats, re, slug } of EMBEDDED) {
         const m = html.match(re);
         if (m && !IGNORED_SLUGS.test(slug(m).split("/").pop() ?? "")) candidates.push({ ats, slug: slug(m) });
@@ -162,7 +167,7 @@ export async function detectSource(input: string): Promise<Detected | { error: s
       // Eightfold lists 10 a page: its count comes with the first.
       if (c.ats === "eightfold") return { ...c, companyGuess: guessName(c.ats, c.slug), jobCount: await eightfoldTotal(c.slug) };
       // Oracle and Taleo are searched by role: their totals come from one search page.
-      if (c.ats === "oracle") return { ...c, companyGuess: guessName(c.ats, c.slug), jobCount: await oracleTotal(c.slug) };
+      if (c.ats === "oracle") return { ats: c.ats, slug: c.slug, companyGuess: guessName(c.ats, c.nameFrom ?? c.slug), jobCount: await oracleTotal(c.slug) };
       if (c.ats === "taleo") return { ...c, companyGuess: guessName(c.ats, c.slug), jobCount: await taleoTotal(c.slug) };
       const jobs = await fetchBoard({ ats: c.ats, slug: c.slug, company_name: "", country: null });
       // Jobylon's slug is a number; its listings carry the company's name.
