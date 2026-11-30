@@ -207,7 +207,7 @@ export function CareerSection(props: { career: Career | null; updatedAt: string 
         ) : (
           <ol className="divide">
             {career.education.map((e, i) => (
-              <li key={i} className="space-y-1 p-3 text-[13px]">
+              <li key={i} className="space-y-1.5 p-3 text-[13px]">
                 <Heading title={e.degree} sub={e.school} start={e.start} end={e.end} />
                 <Meta items={[e.location]} />
                 {e.details && <p className="leading-relaxed">{e.details}</p>}
