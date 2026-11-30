@@ -27,7 +27,10 @@ export function AddBoardForm({ systems }: { systems: string[] }) {
             <span className="label">Company name</span>
             <input name="company_name" className="input" placeholder="Guessed if empty" />
           </label>
-          <SubmitButton className="btn-primary btn-field w-full">Add board</SubmitButton>
+          {/* Detecting the site takes a few seconds: say so, with a spinner. */}
+          <SubmitButton className="btn-primary btn-field w-full" pendingLabel="Reading link…" spinner>
+            Add board
+          </SubmitButton>
           <details className="group hint sm:col-span-3 xl:col-span-1">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
               <span className="link">Supported sites</span>{" "}
